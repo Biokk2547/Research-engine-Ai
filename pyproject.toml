@@ -1,0 +1,24 @@
+[project]
+name = "paper-reader"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "best", email = "chnasdow@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "chromadb>=1.5.9",
+    "httpx>=0.29.0",
+    "pydantic>=2.14.4",
+    "pymupdf4llm>=2.2",
+    "rank-bm25>=0.2.2",
+    "streamlit>=1.68.0",
+]
+
+[project.scripts]
+paper-reader = "paper_reader:main"
+
+[build-system]
+requires = ["uv_build>=0.12.9,<0.13.0"]
+build-backend = "uv_build"
