@@ -104,7 +104,7 @@ with tab_card:
         )
 
     if generate_clicked:
-        with st.status("กำลังวิเคราะห์งานวิจัยด้วย Qwen3.5-0.8B (Map-Reduce)...", expanded=True) as status:
+        with st.status("กำลังวิเคราะห์งานวิจัยด้วย Qwen3.5-0.8B (Single-pass Compressed)...", expanded=True) as status:
             try:
                 generate_paper_card(selected_paper_id, progress_cb=lambda msg: st.write(msg))
                 status.update(label="สร้าง Paper Card สำเร็จ!", state="complete", expanded=False)

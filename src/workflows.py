@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from pathlib import Path
 from typing import Callable
 
@@ -36,47 +37,101 @@ def ingest_pdf_file(pdf_bytes: bytes, filename: str) -> str:
     return paper_id
 
 
+_INLINE_CIT_RE = re.compile(r"\[\s*\d+(?:\s*[-,–]\s*\d+)*\s*\]")
+_URL_RE = re.compile(r"https?://\S+")
+_SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
+_SIGNAL_WORDS = (
+    "propose",
+    "method",
+    "approach",
+    "architecture",
+    "dataset",
+    "benchmark",
+    "experiment",
+    "result",
+    "achieve",
+    "outperform",
+    "accuracy",
+    "latency",
+    "limitation",
+    "future",
+    "challenge",
+    "problem",
+)
+
+
+def _compress_text(text: str, budget: int) -> str:
+    """Deterministically compress section text by stripping citations/URLs and keeping high-signal sentences."""
+    cleaned = _INLINE_CIT_RE.sub("", text)
+    cleaned = _URL_RE.sub("", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if len(cleaned) <= budget:
+        return cleaned
+
+    sentences = _SENT_SPLIT_RE.split(cleaned)
+    if len(sentences) <= 2:
+        return cleaned[:budget].rsplit(" ", 1)[0] + "..."
+
+    scored: list[tuple[int, int, str]] = []
+    last_idx = len(sentences) - 1
+    for i, sent in enumerate(sentences):
+        score = 0
+        if i == 0 or i == last_idx:
+            score += 3
+        lower = sent.lower()
+        if any(w in lower for w in _SIGNAL_WORDS):
+            score += 2
+        if re.search(r"\d+(?:\.\d+)?%?", sent):
+            score += 2
+        scored.append((score, i, sent))
+
+    # Pick highest-scoring sentences within budget, then restore original order
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    chosen_indices: list[int] = []
+    used = 0
+    for _, i, sent in scored:
+        if used + len(sent) + 1 <= budget or not chosen_indices:
+            chosen_indices.append(i)
+            used += len(sent) + 1
+    chosen_indices.sort()
+    return " ".join(sentences[i] for i in chosen_indices)[:budget]
+
+
+def _build_compressed_digest(sections: list[dict], max_chars: int = 6200) -> str:
+    """Pack non-reference sections into a single compact digest for 1-pass stuffing."""
+    target_sections = sections[:10]
+    per_sec_budget = max(350, max_chars // max(len(target_sections), 1))
+    blocks: list[str] = []
+    for sec in target_sections:
+        compact = _compress_text(sec["content"], per_sec_budget)
+        if compact:
+            blocks.append(f"[{sec['title']}]\n{compact}")
+    return "\n\n".join(blocks)[:max_chars]
+
+
 def generate_paper_card(
     paper_id: str,
     progress_cb: Callable[[str], None] | None = None,
 ) -> PaperCard:
-    """Map-Reduce summarization over paper sections to build a structured PaperCard."""
+    """Single-pass compressed stuffing over paper sections to build a structured PaperCard."""
     sections = get_sections(paper_id, include_references=False)
     if not sections:
         raise ValueError("No readable sections found for this paper.")
 
-    # Map step: summarize each section concisely (keep context small for 0.8B)
-    section_notes: list[str] = []
-    # Cap to first 10 non-reference sections to keep local inference fast
-    target_sections = sections[:10]
-    for idx, sec in enumerate(target_sections, start=1):
-        if progress_cb:
-            progress_cb(f"กำลังอ่านหัวข้อ {idx}/{len(target_sections)}: {sec['title']}")
+    if progress_cb:
+        progress_cb(f"กำลังบีบอัดเนื้อหา {len(sections)} หัวข้อ (Single-pass Stuffing)...")
 
-        snippet = sec["content"][:3200]
-        summary = chat(
-            system_prompt=(
-                "You are a precise scientific research assistant. "
-                "Summarize the given paper section in 3-4 factual bullet points. "
-                "Include key methods, datasets, and numbers if present. Do not invent facts."
-            ),
-            user_prompt=f"Section: {sec['title']} (p.{sec['page_start']}-{sec['page_end']})\n\n{snippet}",
-            temperature=0.1,
-            num_ctx=4096,
-        )
-        section_notes.append(f"### {sec['title']} (p.{sec['page_start']}-{sec['page_end']})\n{summary}")
+    digest = _build_compressed_digest(sections)
 
     if progress_cb:
-        progress_cb("กำลังสังเคราะห์ Paper Card...")
+        progress_cb("กำลังสกัด Paper Card ด้วย Qwen3.5-0.8B (1-Pass)...")
 
-    # Reduce step: combine section notes into structured PaperCard
-    combined_notes = "\n\n".join(section_notes)[:6500]
     card = chat_structured(
         system_prompt=(
-            "You are a research paper analyst. Extract a structured PaperCard strictly from the provided section summaries. "
-            "Be concise, accurate, and write 'thai_summary' in natural Thai."
+            "Extract PaperCard JSON strictly from the paper digest. "
+            "Be concise and factual; write 'thai_summary' in natural Thai."
         ),
-        user_prompt=f"Section summaries:\n\n{combined_notes}",
+        user_prompt=digest,
         schema_model=PaperCard,
         temperature=0.1,
         num_ctx=4096,

@@ -1,0 +1,101 @@
+{
+  "paper": "synthetic_microscholar_benchmark.pdf",
+  "ingestion_ms": 3058.32,
+  "num_questions": 5,
+  "retrieval": {
+    "bm25": {
+      "hit_at_1": 1.0,
+      "hit_at_3": 1.0,
+      "mrr": 1.0,
+      "avg_ms": 30.32
+    },
+    "tfidf": {
+      "hit_at_1": 1.0,
+      "hit_at_3": 1.0,
+      "mrr": 1.0,
+      "avg_ms": 20.84
+    },
+    "hybrid": {
+      "hit_at_1": 1.0,
+      "hit_at_3": 1.0,
+      "mrr": 1.0,
+      "avg_ms": 20.0
+    }
+  },
+  "llm": {
+    "skipped": false,
+    "model": "qwen3.5:0.8b",
+    "paper_card_sec": 30.65,
+    "paper_card_valid": true,
+    "avg_qa_sec": 6.38,
+    "avg_keyword_recall": 1.0,
+    "citation_rate": 1.0,
+    "qa_details": [
+      {
+        "id": "q1",
+        "question": "What problem does the proposed method solve?",
+        "latency_sec": 7.23,
+        "keyword_recall": 1.0,
+        "matched_keywords": [
+          "0.8B",
+          "context",
+          "chunk"
+        ],
+        "has_citation": true,
+        "answer_preview": "The proposed method, MicroScholar, solves the challenge of **attention degradation and hallucination** when reading long academic PDFs with small 0.8B parameter local language models. Specifically, it addresses this issu"
+      },
+      {
+        "id": "q2",
+        "question": "How does the retrieval system rank chunks?",
+        "latency_sec": 5.2,
+        "keyword_recall": 1.0,
+        "matched_keywords": [
+          "BM25",
+          "TF-IDF",
+          "RRF"
+        ],
+        "has_citation": true,
+        "answer_preview": "The retrieval system combines word-level BM25 scores with subword 3-gram TF-IDF cosine similarity using Reciprocal Rank Fusion (RRF) with a keyword set of k=60 [Section, p.1]."
+      },
+      {
+        "id": "q3",
+        "question": "What datasets or benchmarks were used in the experiments?",
+        "latency_sec": 4.74,
+        "keyword_recall": 1.0,
+        "matched_keywords": [
+          "SciQ",
+          "QASPER",
+          "50"
+        ],
+        "has_citation": true,
+        "answer_preview": "The paper evaluates MicroScholar on a benchmark suite of **50 computer science papers** sampled from QASPER and SciQ-style reading comprehension tasks [Section, p.2]."
+      },
+      {
+        "id": "q4",
+        "question": "What accuracy and latency did the system achieve?",
+        "latency_sec": 5.06,
+        "keyword_recall": 1.0,
+        "matched_keywords": [
+          "92.4%",
+          "18",
+          "ms"
+        ],
+        "has_citation": true,
+        "answer_preview": "MicroScholar achieved **92.4% citation accuracy** on single-hop factual questions and an average retrieval latency of **18 ms per query**. These results are reported in [Section, p.2]."
+      },
+      {
+        "id": "q5",
+        "question": "What are the main limitations mentioned in the paper?",
+        "latency_sec": 9.68,
+        "keyword_recall": 1.0,
+        "matched_keywords": [
+          "multi-hop",
+          "tables",
+          "OCR"
+        ],
+        "has_citation": true,
+        "answer_preview": "The main limitations of 0.8B local models identified in the paper include:\n*   **Complex multi-hop reasoning across distant sections:** The model struggles to reason about long chains of dependencies that span multiple p"
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "description": "Default benchmark questions for evaluating PDF ingestion, Hybrid Search retrieval, and Qwen3.5-0.8B Q&A.",
+  "questions": [
+    {
+      "id": "q1",
+      "question": "What problem does the proposed method solve?",
+      "expected_section": "1. Introduction",
+      "expected_keywords": ["0.8B", "context", "chunk"]
+    },
+    {
+      "id": "q2",
+      "question": "How does the retrieval system rank chunks?",
+      "expected_section": "2. Methodology",
+      "expected_keywords": ["BM25", "TF-IDF", "RRF"]
+    },
+    {
+      "id": "q3",
+      "question": "What datasets or benchmarks were used in the experiments?",
+      "expected_section": "3. Experiments",
+      "expected_keywords": ["SciQ", "QASPER", "50"]
+    },
+    {
+      "id": "q4",
+      "question": "What accuracy and latency did the system achieve?",
+      "expected_section": "4. Results",
+      "expected_keywords": ["92.4%", "18", "ms"]
+    },
+    {
+      "id": "q5",
+      "question": "What are the main limitations mentioned in the paper?",
+      "expected_section": "5. Limitations and Conclusion",
+      "expected_keywords": ["multi-hop", "tables", "OCR"]
+    }
+  ]
+}
